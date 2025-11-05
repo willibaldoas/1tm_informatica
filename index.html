@@ -1,0 +1,310 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Registro de Inasistencia y Evaluación - Informática</title>
+  <style>
+    :root{
+      --accent:#2b7a78;
+      --muted:#666;
+      --bg:#f6f8f9;
+      --card:#ffffff;
+    }
+    body{
+      font-family: Inter, Roboto, Arial, sans-serif;
+      background: var(--bg);
+      margin:0;
+      padding:20px;
+      color:#222;
+    }
+    header{
+      background:linear-gradient(90deg,var(--accent), #1f6b6a);
+      color:#fff;
+      padding:18px;
+      border-radius:8px;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.08);
+      margin-bottom:16px;
+    }
+    header h1{ margin:0; font-size:18px; }
+    header p{ margin:4px 0 0; font-size:13px; opacity:0.95; }
+
+    .controls{
+      display:flex;
+      gap:12px;
+      align-items:center;
+      margin:14px 0;
+      flex-wrap:wrap;
+    }
+    select, input[type="search"], button{
+      padding:8px 10px;
+      border-radius:6px;
+      border:1px solid #d1d5db;
+      background:var(--card);
+      font-size:14px;
+    }
+    .layout{
+      display:grid;
+      grid-template-columns: 1fr 380px;
+      gap:16px;
+    }
+    @media(max-width:920px){
+      .layout{ grid-template-columns: 1fr; }
+    }
+
+    .card{
+      background:var(--card);
+      padding:12px;
+      border-radius:8px;
+      box-shadow: 0 1px 6px rgba(0,0,0,0.05);
+    }
+
+    table{
+      width:100%;
+      border-collapse:collapse;
+      font-size:13px;
+      overflow:auto;
+    }
+    thead th{
+      text-align:left;
+      padding:8px;
+      border-bottom:2px solid #f0f0f0;
+      background:linear-gradient(180deg,#fbfdfe,#f3f7f8);
+      position:sticky;
+      top:0;
+      z-index:1;
+    }
+    tbody td{
+      padding:8px;
+      border-bottom:1px solid #f3f3f3;
+    }
+    tbody tr:hover{ background:#fff9e6; }
+    tbody tr.selected{ background: #e6f7f5 !important; outline: 2px solid #77b9b6; }
+
+    .student-card h3{ margin:0 0 6px; font-size:16px; }
+    .student-card .field{ font-size:13px; margin:6px 0; color:var(--muted); display:flex; justify-content:space-between; }
+    .student-card .value{ font-weight:600; color:#111; }
+
+    .small { font-size:12px; color:var(--muted); }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>ESCUELA SECUNDARIA TÉCNICA No. 33 — "BENITO JUÁREZ GARCÍA"</h1>
+    <p>SAN JORGE TEZOQUIPAN, TLAX. · Registro de Inasistencia y Evaluación — Asignatura: <strong>INFORMÁTICA</strong></p>
+    <p>Prof. Wilibaldo Atonal Salazar</p>
+  </header>
+
+  <div class="controls">
+    <label for="alumnoSelect" class="small">Seleccionar alumno:</label>
+    <select id="alumnoSelect">
+      <option value="all">-- Ver todos los alumnos --</option>
+    </select>
+
+    <label for="buscar" class="small">Buscar (nombre):</label>
+    <input type="search" id="buscar" placeholder="Escribe parte del nombre..." />
+<!----
+    <button id="verTodos">Mostrar todos</button>
+------>
+  </div>
+
+  <div class="layout">
+    <div class="card">
+      <div style="overflow:auto; max-height:70vh;">
+        <table id="tabla">
+          <thead>
+            <tr>
+              <th style="width:40px">No.</th>
+              <th>Nombre</th>
+              <th>Tareas</th>
+              <th>Examen</th>
+              <th>Trabajo en equipo</th>
+              <th>Prácticas</th>
+              <th>Participación</th>
+              <th>Promedio</th>
+              <th>Calif. Final</th>
+            </tr>
+          </thead>
+          <tbody></tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="card student-card" id="detalleAlumno">
+      <h3>Seleccione un alumno</h3>
+      <div class="small">Aquí aparecerán las calificaciones detalladas y el promedio.</div>
+      <div style="height:10px"></div>
+      <div id="camposDetalle"></div>
+    </div>
+  </div>
+
+  <script>
+    // Datos de alumnos (tomados del listado que proporcionaste)
+    const alumnos = [
+      {id:1,  nombre:"AVILA FLORES KATIA",               tareas:6.5,   examen:3,  impresiones:9.7, practicas:8,  participacion:10, promedio:7.4, calFinal:7},
+      {id:2,  nombre:"DELGADO ROSAS MARIA FERNANDA",      tareas:5.75,  examen:4,  impresiones:9.3, practicas:10, participacion:10, promedio:7.8, calFinal:8},
+      {id:3,  nombre:"JUAREZ MARTINEZ JUAN CARLOS",       tareas:8.875, examen:5,  impresiones:9.3, practicas:10, participacion:10, promedio:8.6, calFinal:9},
+      {id:4,  nombre:"MARTINEZ SEVILLA AMIR JOSEPH",      tareas:8.5,   examen:10, impresiones:9.4, practicas:8,  participacion:10, promedio:9.2, calFinal:9},
+      {id:5,  nombre:"MORALES RAMOS OSCAR ADRIAN",        tareas:7.875, examen:0,  impresiones:9.3, practicas:8,  participacion:8,  promedio:6.6, calFinal:7},
+      {id:6,  nombre:"PEREZ MONTALES IVONNE",             tareas:9.75,  examen:5,  impresiones:9.7, practicas:8,  participacion:10, promedio:8.5, calFinal:9},
+      {id:7,  nombre:"PORTILLO TEPEPA MAHERLY NICOLE",    tareas:4.375, examen:9,  impresiones:9.0, practicas:10, participacion:10, promedio:8.5, calFinal:9},
+      {id:8,  nombre:"RIVERA BECERRA NATALIA GUADALUPE",  tareas:9.625, examen:7,  impresiones:9.8, practicas:10, participacion:10, promedio:9.3, calFinal:9},
+      {id:9,  nombre:"SANCHEZ PEREZ CITLALLI VIANEY",      tareas:9.125, examen:9,  impresiones:9.7, practicas:10, participacion:10, promedio:9.6, calFinal:10},
+      {id:10, nombre:"SOLIS JUAREZ KIMBERLY",             tareas:9.25,  examen:6,  impresiones:9.2, practicas:8,  participacion:10, promedio:8.5, calFinal:9},
+      {id:11, nombre:"VASQUEZ SANCHEZ PABLO BRAYAN",      tareas:7.0,   examen:6,  impresiones:9.5, practicas:8,  participacion:10, promedio:8.1, calFinal:8},
+      {id:12, nombre:"ESTRADA MORALES NIKTE DANIELA",     tareas:9.75,  examen:8,  impresiones:9.4, practicas:10, participacion:10, promedio:9.4, calFinal:10},
+      {id:13, nombre:"SAN MARTIN R LEYLANI",              tareas:8.75,  examen:9,  impresiones:9.7, practicas:8,  participacion:10, promedio:9.1, calFinal:9},
+      {id:14, nombre:"FLORES PEREZ ESTRELLA DENISSE",     tareas:9.25,  examen:4,  impresiones:9.4, practicas:10, participacion:10, promedio:8.5, calFinal:9},
+      {id:15, nombre:"GONZALEZ SOLIS MATIAS",             tareas:9.625, examen:8,  impresiones:9.2, practicas:8,  participacion:10, promedio:9.0, calFinal:9},
+      {id:16, nombre:"GUTIERREZ RAMOS ABRIL SARAHI",      tareas:9.375, examen:4,  impresiones:9.4, practicas:10, participacion:10, promedio:8.6, calFinal:9},
+      {id:17, nombre:"HERNANDEZ PIO IVAN ARTURO",         tareas:4.125, examen:4,  impresiones:8.9, practicas:10, participacion:10, promedio:7.4, calFinal:7},
+      {id:18, nombre:"LEZAMA GARCIA EITANA GALIT",        tareas:7.25,  examen:8,  impresiones:9.7, practicas:10, participacion:10, promedio:9.0, calFinal:9},
+      {id:19, nombre:"MENESES RODRIGUEZ ALLISON ANDREA",  tareas:5.875, examen:8,  impresiones:9.0, practicas:10, participacion:10, promedio:8.6, calFinal:9},
+      {id:20, nombre:"MORALES SANCHEZ GUALBERTO",         tareas:9.375, examen:8,  impresiones:9.7, practicas:8,  participacion:10, promedio:9.0, calFinal:9},
+      {id:21, nombre:"PEREZ LOPEZ DIANA",                 tareas:4.875, examen:6,  impresiones:8.9, practicas:10, participacion:10, promedio:8.0, calFinal:8},
+      {id:22, nombre:"PLUMA ROLDAN AMEYALLI",             tareas:6.5,   examen:7,  impresiones:9.6, practicas:10, participacion:10, promedio:8.6, calFinal:9},
+      {id:23, nombre:"RAMOS SANCHEZ KIMBERLY DAYANA",     tareas:9.875, examen:6,  impresiones:9.3, practicas:8,  participacion:10, promedio:8.6, calFinal:9},
+      {id:24, nombre:"RODRIGUEZ ABREU ISABELLA",          tareas:10.0,  examen:4,  impresiones:9.7, practicas:10, participacion:10, promedio:8.7, calFinal:9},
+      {id:25, nombre:"VASQUEZ SANTACRUZ FERNANDA YARETZI",tareas:9.875, examen:6,  impresiones:9.8, practicas:8,  participacion:10, promedio:8.7, calFinal:9},
+      {id:26, nombre:"VIVAR VASQUEZ VANNIA",              tareas:6.25,  examen:8,  impresiones:9.3, practicas:8,  participacion:8,  promedio:7.9, calFinal:8},
+      {id:27, nombre:"BECERRA LIMON BRIAN NATANAEL",      tareas:7.0,   examen:9,  impresiones:9.2, practicas:10, participacion:10, promedio:9.0, calFinal:9},
+      {id:28, nombre:"GARCIA MORALES VANIA SAORI",        tareas:6.5,   examen:4,  impresiones:9.7, practicas:8,  participacion:10, promedio:7.6, calFinal:8},
+      {id:29, nombre:"GONZALEZ HERNANDEZ THIAGO JAIR",    tareas:7.0,   examen:6,  impresiones:8.7, practicas:8,  participacion:10, promedio:7.9, calFinal:8},
+      {id:30, nombre:"HERNANDEZ MOYA SANTIAGO RAMON",     tareas:9.125, examen:7,  impresiones:9.2, practicas:8,  participacion:10, promedio:8.7, calFinal:9},
+      {id:31, nombre:"HUERTA CUAXILO JAVIER IVAN",        tareas:3.5,   examen:8,  impresiones:9.2, practicas:10, participacion:9,  promedio:7.9, calFinal:8},
+      {id:32, nombre:"JUAREZ CORDOVA ANDREA GUADALUPE",   tareas:7.5,   examen:7,  impresiones:9.6, practicas:10, participacion:10, promedio:8.8, calFinal:9},
+      {id:33, nombre:"JUAREZ HERNANDEZ CAMILA ARALE",     tareas:9.375, examen:8,  impresiones:9.7, practicas:8,  participacion:10, promedio:9.0, calFinal:9},
+      {id:34, nombre:"OSORNO TEJEDA ELISA SARAI",         tareas:3.375, examen:6,  impresiones:9.2, practicas:8,  participacion:8,  promedio:6.9, calFinal:7},
+      {id:35, nombre:"PEREZ FLORES FERNANDO ALONSO",      tareas:8.0,   examen:7,  impresiones:8.8, practicas:8,  participacion:9,  promedio:8.2, calFinal:8},
+      {id:36, nombre:"PERTUPE PEREZ JESUS",               tareas:8.75,  examen:9,  impresiones:9.8, practicas:10, participacion:10, promedio:9.5, calFinal:10},
+      {id:37, nombre:"CORDOVA INFANTE DYLAN EMIR",        tareas:7.875, examen:7,  impresiones:9.6, practicas:8,  participacion:10, promedio:8.5, calFinal:9},
+      {id:38, nombre:"FLORES HERNANDEZ RICARDO",          tareas:8.625, examen:5,  impresiones:10.0,practicas:8,  participacion:10, promedio:8.3, calFinal:8},
+      {id:39, nombre:"GARCIA HERNANDEZ MARIA FERNANDA",   tareas:9.125, examen:5,  impresiones:10.0,practicas:8,  participacion:9,  promedio:8.2, calFinal:8},
+      {id:40, nombre:"IBAÑEZ MALDONADO MIGUEL ANGEL",     tareas:8.5,   examen:7,  impresiones:8.9, practicas:8,  participacion:9,  promedio:8.3, calFinal:8},
+      {id:41, nombre:"LEZAMA DELGADO VALERIA ESTHEFANIA", tareas:9.75,  examen:3,  impresiones:9.1, practicas:8,  participacion:10, promedio:8.0, calFinal:8},
+      {id:42, nombre:"LOPEZ LIRA KELLY JACQUELINE",       tareas:9.875, examen:6,  impresiones:9.3, practicas:10, participacion:10, promedio:9.0, calFinal:9},
+      {id:43, nombre:"MORALES TORRES INGRID YAMILETH",    tareas:9.5,   examen:7,  impresiones:9.2, practicas:10, participacion:10, promedio:9.1, calFinal:9},
+      {id:44, nombre:"ORTEGA MENESES YULIANA",            tareas:9.125, examen:4,  impresiones:10.0,practicas:8,  participacion:10, promedio:8.2, calFinal:8},
+      {id:45, nombre:"PEREZ LOZANO ALLISON ITZEL",        tareas:9.875, examen:7,  impresiones:9.6, practicas:8,  participacion:10, promedio:8.9, calFinal:9},
+      {id:46, nombre:"SANCHEZ SANCHEZ RODRIGO",           tareas:6.75,  examen:5,  impresiones:9.3, practicas:8,  participacion:10, promedio:7.8, calFinal:8},
+      {id:47, nombre:"VALDES XOCHIPA MIA GUADALUPE",      tareas:10.0,  examen:5,  impresiones:9.7, practicas:8,  participacion:10, promedio:8.5, calFinal:9},
+      {id:48, nombre:"VAZQUEZ MERINO ITZUMINT EDAHI",     tareas:9.125, examen:7,  impresiones:9.7, practicas:8,  participacion:9,  promedio:8.6, calFinal:9},
+      {id:49, nombre:"VAZQUEZ TEPEPA YAEL NAHUM",         tareas:8.375, examen:7,  impresiones:10.0,practicas:8,  participacion:10, promedio:8.7, calFinal:9}
+    ];
+
+    const tbody = document.querySelector("#tabla tbody");
+    const select = document.getElementById("alumnoSelect");
+    const detalle = document.getElementById("detalleAlumno");
+    const camposDetalle = document.getElementById("camposDetalle");
+    const buscar = document.getElementById("buscar");
+    const verTodos = document.getElementById("verTodos");
+
+    // Rellenar select y tabla
+    function llenarSelect(){
+      alumnos.forEach(a=>{
+        const opt = document.createElement("option");
+        opt.value = a.id;
+        opt.textContent = `${String(a.id).padStart(2,"0")} - ${a.nombre}`;
+        select.appendChild(opt);
+      });
+    }
+
+    function renderTabla(filterText = ""){
+      tbody.innerHTML = "";
+      const q = filterText.trim().toLowerCase();
+      alumnos.forEach(a=>{
+        if(q && !a.nombre.toLowerCase().includes(q)) return;
+        const tr = document.createElement("tr");
+        tr.dataset.id = a.id;
+        tr.innerHTML = `
+          <td>${a.id}</td>
+          <td>${a.nombre}</td>
+          <td>${formatNum(a.tareas)}</td>
+          <td>${formatNum(a.examen)}</td>
+          <td>${formatNum(a.impresiones)}</td>
+          <td>${formatNum(a.practicas)}</td>
+          <td>${formatNum(a.participacion)}</td>
+          <td>${formatNum(a.promedio)}</td>
+          <td>${a.calFinal}</td>
+        `;
+        tr.addEventListener("click", ()=> {
+          select.value = a.id;
+          mostrarDetalle(a.id);
+        });
+        tbody.appendChild(tr);
+      });
+    }
+
+    function formatNum(n){
+      if(Number.isInteger(n)) return n.toString();
+      return Number(n).toFixed(3).replace(/\.?0+$/,"");
+    }
+
+    // Mostrar detalle del alumno seleccionado
+    function mostrarDetalle(id){
+      // unselect previous
+      document.querySelectorAll("#tabla tbody tr").forEach(r=> r.classList.remove("selected"));
+      if(id === "all" || id === null) {
+        detalle.querySelector("h3").textContent = "Lista completa";
+        camposDetalle.innerHTML = `<div class="small">Seleccione un alumno para ver su detalle individual.</div>`;
+        return;
+      }
+      const a = alumnos.find(x=> x.id == id);
+      if(!a) return;
+      // resaltar fila en la tabla si visible
+      const fila = document.querySelector(`#tabla tbody tr[data-id='${a.id}']`);
+      if(fila) fila.classList.add("selected");
+
+      detalle.querySelector("h3").textContent = `${a.id}. ${a.nombre}`;
+      camposDetalle.innerHTML = `
+        <div class="field"><span>Tareas</span><span class="value">${formatNum(a.tareas)}</span></div>
+        <div class="field"><span>Examen</span><span class="value">${formatNum(a.examen)}</span></div>
+        <div class="field"><span>Trabajo en equipo</span><span class="value">${formatNum(a.impresiones)}</span></div>
+        <div class="field"><span>Prácticas</span><span class="value">${formatNum(a.practicas)}</span></div>
+        <div class="field"><span>Participación</span><span class="value">${formatNum(a.participacion)}</span></div>
+        <hr />
+        <div class="field"><strong>Promedio</strong><strong class="value">${formatNum(a.promedio)}</strong></div>
+        <div class="field"><strong>Calificación Final</strong><strong class="value">${a.calFinal}</strong></div>
+      `;
+      // scroll a la tarjeta en pantallas pequeñas
+      detalle.scrollIntoView({behavior:"smooth", block:"center"});
+    }
+
+    // Eventos
+    select.addEventListener("change", (e)=>{
+      const val = e.target.value;
+      if(val === "all"){
+        // quitar seleccion
+        document.querySelectorAll("#tabla tbody tr").forEach(r=> r.classList.remove("selected"));
+        detalle.querySelector("h3").textContent = "Lista completa";
+        camposDetalle.innerHTML = `<div class="small">Seleccione un alumno para ver su detalle individual.</div>`;
+      } else {
+        mostrarDetalle(val);
+      }
+    });
+
+    buscar.addEventListener("input", (e)=>{
+      const q = e.target.value;
+      renderTabla(q);
+      // reset select to all if searching
+      select.value = "all";
+      document.querySelectorAll("#tabla tbody tr").forEach(r=> r.classList.remove("selected"));
+      detalle.querySelector("h3").textContent = "Resultados de búsqueda";
+      camposDetalle.innerHTML = `<div class="small">Haz click en la fila o usa el combo para ver detalle del alumno.</div>`;
+    });
+
+    verTodos.addEventListener("click", ()=>{
+      buscar.value = "";
+      renderTabla();
+      select.value = "all";
+      document.querySelectorAll("#tabla tbody tr").forEach(r=> r.classList.remove("selected"));
+      detalle.querySelector("h3").textContent = "Lista completa";
+      camposDetalle.innerHTML = `<div class="small">Seleccione un alumno para ver su detalle individual.</div>`;
+    });
+
+    // Inicializar
+    llenarSelect();
+    renderTabla();
+  </script>
+</body>
+</html>
